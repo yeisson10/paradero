@@ -64,6 +64,21 @@ export function dedupeRoutes(routes: RouteRef[]): RouteRef[] {
   return [...byCode.values()];
 }
 
+/**
+ * For search: a Sunday or holiday twin can run a different street (the 18-3 takes
+ * the Carrera 11 instead of the Séptima on Ciclovía days), so a rider looking a
+ * route up sees both, the everyday one first and the twin labelled.
+ */
+export function dedupeRoutesKeepingVariants(routes: RouteRef[]): RouteRef[] {
+  const byKey = new Map<string, RouteRef>();
+  for (const route of routes) {
+    const key = `${route.code}|${route.variant ?? ""}`;
+    if (!byKey.has(key)) byKey.set(key, route);
+  }
+  const unique = [...byKey.values()];
+  return unique.filter((r) => !r.variant).concat(unique.filter((r) => r.variant));
+}
+
 /** Splits letters from digits so a screen reader says "K 635" instead of a made-up word. */
 export function sayable(code: string): string {
   return code.replace(/([A-Z]+)(\d+)/g, "$1 $2");

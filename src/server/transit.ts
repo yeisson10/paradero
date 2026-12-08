@@ -1,5 +1,5 @@
 import { humanizeAlert } from "@/transit/alerts";
-import { dedupeRoutes, describeRoute } from "@/transit/codes";
+import { dedupeRoutes, dedupeRoutesKeepingVariants, describeRoute } from "@/transit/codes";
 import type { Alert, Arrival, Bus, Feed, Health, IncomingBus, Nearby, RouteDetail, SearchResult, Stop, StopDetail } from "@/transit/types";
 import type { z } from "zod";
 
@@ -64,7 +64,7 @@ export function search(query: string): Promise<SearchResult> {
     ]);
     return {
       stops: stops.stops.map(toStop),
-      routes: dedupeRoutes(
+      routes: dedupeRoutesKeepingVariants(
         routes.routes.map((r) => describeRoute({ id: r.route_id, shortName: r.short_name ?? null, longName: r.long_name ?? null, system: r.system ?? null })),
       ),
     };

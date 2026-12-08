@@ -14,13 +14,15 @@ import { Icon, icons } from "./icon";
 import { RouteBadge } from "./route-badge";
 import { Text } from "./text";
 
-export function RouteRow({ route }: { route: Pick<RouteRef, "id" | "code" | "name" | "system"> }) {
+export function RouteRow({ route }: { route: Pick<RouteRef, "id" | "code" | "name" | "system"> & { variant?: string | null } }) {
   const p = usePalette();
   const t = useT();
+  const variant = route.variant ? (t.variants[route.variant] ?? route.variant) : null;
+  const detail = [t.systems[route.system], variant].filter(Boolean).join("  ·  ");
   return (
     <PressableScale
       accessibilityRole="button"
-      accessibilityLabel={`${route.code}, ${t.speech.route(spokenCode(route.code))}, ${route.name}, ${t.systems[route.system]}`}
+      accessibilityLabel={`${route.code}, ${t.speech.route(spokenCode(route.code))}, ${route.name}, ${detail}`}
       accessibilityHint={t.routeRow.open}
       onPressIn={() => prefetchRoute(route.id)}
       onPress={() => {
@@ -36,7 +38,7 @@ export function RouteRow({ route }: { route: Pick<RouteRef, "id" | "code" | "nam
           {route.name}
         </Text>
         <Text variant="caption" tone="muted">
-          {t.systems[route.system]}
+          {detail}
         </Text>
       </View>
       <Icon name={icons.chevron} color={p.faint} size="xs" />
