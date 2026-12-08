@@ -55,6 +55,12 @@ export function nearby(lat: number, lon: number): Promise<Nearby> {
   });
 }
 
+/** Runs only on Sundays, which the feed also uses for holidays. */
+function onlySundays(services: { days: string[] }[] | null | undefined): boolean {
+  const days = (services ?? []).flatMap((service) => service.days);
+  return days.length > 0 && days.every((day) => day === "sunday");
+}
+
 export function search(query: string): Promise<SearchResult> {
   const q = query.trim().toLowerCase();
   return searchCache(q, async () => {
@@ -65,7 +71,11 @@ export function search(query: string): Promise<SearchResult> {
     return {
       stops: stops.stops.map(toStop),
       routes: dedupeRoutesKeepingVariants(
-        routes.routes.map((r) => describeRoute({ id: r.route_id, shortName: r.short_name ?? null, longName: r.long_name ?? null, system: r.system ?? null })),
+        routes.routes.map((r) => {
+          const route = describeRoute({ id: r.route_id, shortName: r.short_name ?? null, longName: r.long_name ?? null, system: r.system ?? null });
+          // Some Sunday and holiday services carry no word for it in their name (the 12 runs from Av. Chile on those days), only their days.
+          return route.variant || !onlySundays(r.services) ? route : { ...route, variant: "Festivo" };
+        }),
       ),
     };
   });

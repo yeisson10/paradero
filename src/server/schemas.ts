@@ -30,6 +30,7 @@ export const routesSearch = z.object({
       first_departure: nstr,
       last_departure: nstr,
       trips_per_week: z.number().nullable().optional(),
+      services: z.array(z.object({ days: z.array(z.string()).default([]) })).nullable().optional(),
     }),
   ),
 });
