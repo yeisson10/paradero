@@ -70,7 +70,7 @@
       [
         "expo-router",
         {
-          "origin": "https://paradero.expo.app"
+          "origin": "https://paradero-yeisson.expo.app"
         }
       ],
       [
@@ -102,7 +102,7 @@
     },
     "extra": {
       "router": {
-        "origin": "https://paradero.expo.app",
+        "origin": "https://paradero-yeisson.expo.app",
         "asyncRoutes": {
           "web": true
         }

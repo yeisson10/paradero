@@ -1,0 +1,17 @@
+name: Prueba en el celular
+
+jobs:
+  deploy:
+    name: Subir el servidor de pruebas
+    type: deploy
+    environment: production
+    params:
+      prod: true
+
+  build_android:
+    name: Compilar APK de pruebas
+    needs: [deploy]
+    type: build
+    params:
+      platform: android
+      profile: preview
