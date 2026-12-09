@@ -1,15 +1,15 @@
 {
   "expo": {
-    "name": "Paradero",
-    "slug": "paradero",
+    "name": "Paradero Pruebas",
+    "slug": "paradero-pruebas",
     "version": "0.0.6",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "paradero",
+    "scheme": "paradero-dev",
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/images/icon.png",
-      "bundleIdentifier": "co.usecroma.paradero",
+      "bundleIdentifier": "co.imagenez.paradero.dev",
       "supportsTablet": false,
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "Paradero usa tu ubicación solo mientras la tienes abierta, para mostrarte los paraderos y estaciones cerca de ti. No la guardamos.",
@@ -50,7 +50,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "co.usecroma.paradero",
+      "package": "co.imagenez.paradero.dev",
       "permissions": [
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION",
@@ -106,6 +106,9 @@
         "asyncRoutes": {
           "web": true
         }
+      },
+      "eas": {
+        "projectId": "00a0e4ad-6251-4fb1-88f0-e9bc6a67af1f"
       }
     },
     "locales": {
@@ -116,6 +119,7 @@
       "de": "./locales/de.json",
       "ja": "./locales/ja.json",
       "zh-Hans": "./locales/zh-Hans.json"
-    }
+    },
+    "owner": "yeisson10s-team"
   }
 }
