@@ -1,0 +1,33 @@
+name: Medir tiempo real de TransMilenio
+
+# Corre en GitHub, no en el PC de nadie. Guarda el feed abierto de posiciones
+# (sin la API de Croma) y deja un resumen en la página de la ejecución.
+on:
+  push:
+    branches: [medicion/tiempo-real]
+    paths: ["medicion/**", ".github/workflows/medir-tiempo-real.yml"]
+  workflow_dispatch:
+    inputs:
+      minutos:
+        description: "Minutos de medición"
+        default: "60"
+
+jobs:
+  medir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install gtfs-realtime-bindings
+      - name: Guardar el feed de posiciones
+        run: python medicion/medir.py --minutos "${{ github.event.inputs.minutos || '60' }}" --salida datos
+      - name: Analizar
+        run: python medicion/analizar.py datos >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: medicion-tiempo-real
+          path: datos/
+          retention-days: 30
