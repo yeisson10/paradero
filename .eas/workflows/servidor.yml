@@ -1,0 +1,9 @@
+name: Subir solo el servidor de pruebas
+
+jobs:
+  deploy:
+    name: Subir el servidor de pruebas
+    type: deploy
+    environment: production
+    params:
+      prod: true
