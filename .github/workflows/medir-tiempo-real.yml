@@ -25,7 +25,7 @@ jobs:
       - name: Guardar el feed de posiciones
         run: python medicion/medir.py --minutos "${{ github.event.inputs.minutos || '60' }}" --salida datos
       - name: Analizar
-        run: python medicion/analizar.py datos >> "$GITHUB_STEP_SUMMARY"
+        run: python medicion/analizar.py datos | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: medicion-tiempo-real
