@@ -1,0 +1,50 @@
+name: Medir todo el día (25 h)
+
+# Cinco bloques seguidos de 5 horas (GitHub corta cada trabajo a las 6 h).
+# Se lanza a mano desde la pestaña Actions o con un cambio en medicion/dia.txt.
+on:
+  push:
+    branches: [medicion/tiempo-real]
+    paths: ["medicion/dia.txt"]
+  workflow_dispatch:
+
+jobs:
+  bloque:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install gtfs-realtime-bindings
+      - name: Guardar el feed de posiciones (5 h)
+        run: python medicion/medir.py --minutos 300 --salida datos
+      - name: Paradas del GTFS estático
+        continue-on-error: true
+        run: curl -sSfL -o gtfs.zip https://gtfs.transmilenio.gov.co/GTFS.zip && unzip -o -q gtfs.zip stops.txt
+      - name: Analizar el bloque
+        run: python medicion/analizar.py datos stops.txt | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bloque-${{ matrix.n }}
+          path: datos/
+          retention-days: 14
+
+  juntar:
+    needs: bloque
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: bloque-*
+          path: bloques
+      - name: Tabla del día completo
+        run: python medicion/juntar.py bloques | tee -a "$GITHUB_STEP_SUMMARY"
