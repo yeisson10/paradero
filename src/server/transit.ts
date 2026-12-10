@@ -1,6 +1,7 @@
 import { humanizeAlert } from "@/transit/alerts";
 import { dedupeRoutes, dedupeRoutesKeepingVariants, describeRoute } from "@/transit/codes";
-import type { Alert, Arrival, Bus, Feed, Health, IncomingBus, Nearby, RouteDetail, SearchResult, Stop, StopDetail } from "@/transit/types";
+import { bogotaToday } from "@/transit/holidays";
+import type { Alert, Arrival, Bus, Feed, Health, IncomingBus, Nearby, RouteDetail, RouteRef, SearchResult, Stop, StopDetail } from "@/transit/types";
 import type { z } from "zod";
 
 import { simplify } from "@/transit/path";
@@ -56,9 +57,41 @@ export function nearby(lat: number, lon: number): Promise<Nearby> {
 }
 
 /** Runs only on Sundays, which the feed also uses for holidays. */
-function onlySundays(services: { days: string[] }[] | null | undefined): boolean {
-  const days = (services ?? []).flatMap((service) => service.days);
+function daysOf(services: { days: string[] }[] | null | undefined): string[] {
+  return (services ?? []).flatMap((service) => service.days);
+}
+
+function onlySundays(days: string[]): boolean {
   return days.length > 0 && days.every((day) => day === "sunday");
+}
+
+/**
+ * The routes that run today, in Bogotá. On a weekday that is not a holiday, a service that only
+ * runs on Sundays is noise, so it goes; if that would leave a code with nothing, all of it stays.
+ * On Sundays and holidays nothing is hidden: on a holiday some routes run their Sunday service and
+ * others their everyday one (on 8 December 2026 the 12 ran from Av. Chile, the 621 its usual route),
+ * so the Sunday ones only move first.
+ */
+function forToday(routes: RouteRef[], days: Map<string, string[]>, now = new Date()): RouteRef[] {
+  const today = bogotaToday(now);
+  const runs = (r: RouteRef) => {
+    const d = days.get(r.id) ?? [];
+    return d.length === 0 || d.includes(today.weekday);
+  };
+  if (today.holiday || today.weekday === "sunday") {
+    const sunday = (r: RouteRef) => (days.get(r.id) ?? []).includes("sunday");
+    const codes = [...new Set(routes.map((r) => r.code))];
+    return codes.flatMap((code) => {
+      const same = routes.filter((r) => r.code === code);
+      return same.filter(sunday).concat(same.filter((r) => !sunday(r)));
+    });
+  }
+  const codes = [...new Set(routes.map((r) => r.code))];
+  return codes.flatMap((code) => {
+    const same = routes.filter((r) => r.code === code);
+    const running = same.filter(runs);
+    return running.length > 0 ? running : same;
+  });
 }
 
 export function search(query: string): Promise<SearchResult> {
@@ -70,12 +103,15 @@ export function search(query: string): Promise<SearchResult> {
     ]);
     return {
       stops: stops.stops.map(toStop),
-      routes: dedupeRoutesKeepingVariants(
-        routes.routes.map((r) => {
-          const route = describeRoute({ id: r.route_id, shortName: r.short_name ?? null, longName: r.long_name ?? null, system: r.system ?? null });
-          // Some Sunday and holiday services carry no word for it in their name (the 12 runs from Av. Chile on those days), only their days.
-          return route.variant || !onlySundays(r.services) ? route : { ...route, variant: "Festivo" };
-        }),
+      routes: forToday(
+        dedupeRoutesKeepingVariants(
+          routes.routes.map((r) => {
+            const route = describeRoute({ id: r.route_id, shortName: r.short_name ?? null, longName: r.long_name ?? null, system: r.system ?? null });
+            // Some Sunday and holiday services carry no word for it in their name (the 12 runs from Av. Chile on those days), only their days.
+            return route.variant || !onlySundays(daysOf(r.services)) ? route : { ...route, variant: "Festivo" };
+          }),
+        ),
+        new Map(routes.routes.map((r) => [r.route_id, daysOf(r.services)])),
       ),
     };
   });
