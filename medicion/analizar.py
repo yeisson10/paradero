@@ -16,6 +16,20 @@ import google.transit.gtfs_realtime_pb2 as g
 
 BOG = timezone(timedelta(hours=-5))
 carpeta = sys.argv[1]
+# Opcional: stops.txt del GTFS estático, para nombrar las zonas y separar las cabeceras.
+paradas = []
+if len(sys.argv) > 2 and os.path.exists(sys.argv[2]):
+    import csv
+    with open(sys.argv[2], encoding="utf-8-sig") as f:
+        paradas = [(float(r["stop_lat"]), float(r["stop_lon"]), r["stop_name"]) for r in csv.DictReader(f)]
+CABECERA = ("portal", "regulaci", "cabecera", "patio", "alim plat")
+
+
+def parada_cercana(p):
+    if not paradas:
+        return None, None
+    best = min(paradas, key=lambda s: (s[0] - p[0]) ** 2 + (s[1] - p[1]) ** 2)
+    return best[2], metros(p, best[:2])
 archivos = sorted(glob.glob(os.path.join(carpeta, "*.pb")))
 
 
@@ -100,7 +114,13 @@ for h, vistos in presencia:
         if bus not in vistos and bus not in fuera_desde:
             fuera_desde[bus] = h
 
-zonas = collections.Counter((round(p[0], 3), round(p[1], 3)) for _, p in desapariciones)
+def en_cabecera(p):
+    nombre, dist = parada_cercana(p)
+    return bool(nombre) and dist < 300 and any(k in nombre.lower() for k in CABECERA)
+
+
+en_via = [(d, p) for d, p in desapariciones if not en_cabecera(p)]
+zonas = collections.Counter((round(p[0], 3), round(p[1], 3)) for _, p in en_via)
 rutas_perdidas = collections.Counter(p[2] for _, p in desapariciones)
 
 inicio = datetime.fromtimestamp(encabezados[0], BOG).strftime("%Y-%m-%d %H:%M") if encabezados else "?"
@@ -114,11 +134,13 @@ out.append(linea("Tiempo entre reportes de un mismo bus", huecos, "s"))
 out.append(linea("Error si el bus se deja quieto", error_quieto, "m"))
 out.append(linea("Error de la estimación actual de Paradero", error_app, "m"))
 out.append(f"\nHuecos de más de 2 minutos entre reportes: {sum(x > 120 for x in huecos)} de {len(huecos)}.")
-out.append(f"\nBuses que desaparecen más de 2 minutos y vuelven: {len(desapariciones)}.")
+out.append(f"\nBuses que desaparecen más de 2 minutos y vuelven: {len(desapariciones)}" + (f", de ellos {len(desapariciones) - len(en_via)} en portales o cabeceras (cambio de viaje) y {len(en_via)} en plena vía." if paradas else "."))
 if zonas:
-    out.append("\nZonas donde más se pierden (lat, lon redondeados):\n")
+    out.append("\nZonas en vía donde más se pierden:\n")
     for (lat, lon), n in zonas.most_common(10):
-        out.append(f"- {lat}, {lon}: {n} veces — https://www.openstreetmap.org/?mlat={lat}&mlon={lon}#map=17/{lat}/{lon}")
+        nombre, dist = parada_cercana((lat, lon))
+        cerca = f" — cerca de {nombre} ({dist:.0f} m)" if nombre else ""
+        out.append(f"- {lat}, {lon}: {n} veces{cerca} — https://www.openstreetmap.org/?mlat={lat}&mlon={lon}#map=17/{lat}/{lon}")
 if rutas_perdidas:
     out.append("\nRutas (route_id) con más desapariciones: " + ", ".join(f"{r} ({n})" for r, n in rutas_perdidas.most_common(10)))
 out.append("\nNota: los errores se miden en línea recta entre reportes, no sobre el trazado de la ruta; sirven para comparar, no como valor exacto.")

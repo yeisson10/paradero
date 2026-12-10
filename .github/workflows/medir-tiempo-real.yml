@@ -24,8 +24,11 @@ jobs:
       - run: pip install gtfs-realtime-bindings
       - name: Guardar el feed de posiciones
         run: python medicion/medir.py --minutos "${{ github.event.inputs.minutos || '60' }}" --salida datos
+      - name: Paradas del GTFS estático (para nombrar zonas)
+        continue-on-error: true
+        run: curl -sSfL -o gtfs.zip https://gtfs.transmilenio.gov.co/GTFS.zip && unzip -o -q gtfs.zip stops.txt
       - name: Analizar
-        run: python medicion/analizar.py datos | tee -a "$GITHUB_STEP_SUMMARY"
+        run: python medicion/analizar.py datos stops.txt | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: medicion-tiempo-real
